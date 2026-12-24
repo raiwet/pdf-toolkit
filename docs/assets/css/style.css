@@ -1,0 +1,53 @@
+/* The tool's own colours. look.js swaps in the site's when you come from raiwet.ca. */
+@layer tool {  /* after the shared layers, before states (see tool.css) */
+
+:where(html) { --brand: #b3261e; }
+@media (prefers-color-scheme: dark) { :where(html) { --brand: #ff9d94; } }
+
+#work { margin: 1.2rem 0 0; }
+#work > * + * { margin-top: 1rem; }
+.tool .every input { width: 5rem; }
+.every { display: flex; align-items: center; gap: 0.6rem; }
+.tool .every label { margin: 0; font-weight: 400; }
+#documents { margin-top: 0; }
+.tool #documents button { min-height: 38px; font-weight: 400; overflow-wrap: anywhere; }
+.tool #documents button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
+.tool #password-text { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 1.1rem; border: 2px solid var(--brand); border-radius: var(--box-radius); background: var(--box-bg); color: var(--text); font: inherit; font-size: 1rem; }
+
+/* What to do with the picked pages: stays in reach while you scroll */
+.page-tools { position: sticky; top: 0; z-index: 5; margin: 0 -25px; padding: 0.7rem 25px; background: var(--bg); }
+.picked-line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
+.tool .picked-line button { min-height: 34px; padding: 0.1rem 0.9rem; font-weight: 400; }
+.page-buttons { display: flex; gap: 0.5rem; }
+.tool .page-buttons .icon-btn { width: 44px; min-height: 44px; }
+
+/* The pages */
+#pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 0.7rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.page { position: relative; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.tool .page button { position: relative; display: block; width: 100%; padding: 6px 6px 4px; border-radius: 14px; background: none; font-weight: 400; line-height: 1.25; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: pan-y pinch-zoom; }
+@media (hover: hover) { .tool .page button:hover { background: var(--btn-bg); } }
+.tool .page button[aria-pressed="true"] { border-color: var(--brand); background: var(--pill-bg); }
+.paper { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; }  /* square, so a page fits whichever way it's turned */
+.paper img { display: block; max-width: 100%; max-height: 100%; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15), 0 2px 6px rgb(0 0 0 / 0.12); pointer-events: none; }
+.paper img:not([src]) { width: 70%; height: 90%; }
+.page-number { display: block; margin-top: 4px; font-size: 0.95rem; font-weight: 600; }
+.page-from { display: block; overflow: hidden; color: var(--text-muted); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
+.page-from:empty { display: none; }
+
+/* While one is dragged: it follows the pointer, and a line shows where it would land */
+.lifted { opacity: 0.3; }
+.ghost { position: fixed; z-index: 30; margin: 0; opacity: 0.9; pointer-events: none; transform: translate(-50%, -60%) rotate(2deg); }
+.ghost[data-count]::after { content: attr(data-count); position: absolute; top: -8px; right: -8px; min-width: 28px; box-sizing: border-box; padding: 2px 6px; border-radius: 14px; background: var(--brand); color: var(--brand-ink); font-weight: 700; text-align: center; }
+:is(.land-before, .land-after, .starts-file)::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: calc(-0.35rem - 2px); width: 4px; border-radius: 2px; background: var(--brand); }
+.land-after::before { right: calc(-0.35rem - 2px); left: auto; }
+
+/* On a computer: the choices on the left, the pages beside them */
+@media (min-width: 960px) {
+	.with-pages { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 2.5rem; align-items: start; }
+	.with-pages > .side { position: sticky; top: 1.2rem; }
+	.page-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 0; padding: 0.2rem 0 0.7rem; }
+	.picked-line { margin: 0; }
+	#pages { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+}
+
+}
