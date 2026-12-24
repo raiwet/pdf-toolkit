@@ -1,6 +1,6 @@
 # PDF Toolkit
 
-Merges, splits, reorders, turns and removes the pages of PDFs, with page thumbnails to drag around.
+Merges, splits, reorders, turns and removes the pages of PDFs, with page thumbnails to drag around, and saves unlocked copies of locked ones.
 
 Live at **[raiwet.ca/pdf-toolkit](https://raiwet.ca/pdf-toolkit/)**, served by GitHub Pages from `docs/`.
 

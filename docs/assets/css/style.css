@@ -14,6 +14,10 @@
 .tool #documents button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
 .tool #password-text { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 1.1rem; border: 2px solid var(--brand); border-radius: var(--box-radius); background: var(--box-bg); color: var(--text); font: inherit; font-size: 1rem; }
 
+/* A locked PDF: saving it whole, without the lock */
+.locked { padding: 0.9rem 1.1rem; border-radius: 16px; background: color-mix(in srgb, var(--pill-bg) 50%, var(--bg)); overflow-wrap: anywhere; }
+.tool .locked p { margin: 0 0 0.7rem; line-height: 1.45; }
+
 /* What to do with the picked pages: stays in reach while you scroll */
 .page-tools { position: sticky; top: 0; z-index: 5; margin: 0 -25px; padding: 0.7rem 25px; background: var(--bg); }
 .picked-line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }

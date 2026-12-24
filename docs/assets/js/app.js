@@ -23,8 +23,7 @@
 				for (let index = 0; index < opened.count; index++) pages.push(newPage(opened, index));
 				arrange();
 			} catch (e) {
-				problems.push(e instanceof Documents.Locked ? `${file.name} opens, but whoever made it locked it against changes.`
-					: /password/i.test(e.message) ? `${file.name} needs its password.`
+				problems.push(/password/i.test(e.message) ? `${file.name} needs its password.`
 					: `${file.name} isn’t a PDF it can open.`);
 			}
 		}
@@ -134,18 +133,27 @@
 		}
 		return { files: results, zip: `${base}.zip` };
 	}
+	async function unlocked() {
+		const locked = documents.filter(each => each.locked), files = [];
+		for (const each of locked) {
+			$('status').textContent = `Unlocking ${each.name}…`;
+			files.push({ name: `${each.name.replace(/\.pdf$/i, '')}-unlocked.pdf`, blob: await Documents.unlock(each) });
+		}
+		const names = Files.ownNames(files.map(({ name }) => name));
+		return { files: files.map(({ blob }, i) => ({ name: names[i], blob })), zip: 'unlocked.zip' };
+	}
 	let ready = null;  // what was made last, until something changes: sharing has to follow a tap straight away
-	async function save() {
+	async function save(make) {
 		busy++;
 		show();
 		let problem = '';
 		try {
-			ready = await made();
+			ready = await make();
 			await Files.saveAll(ready.files, ready.zip);
 		} catch (e) { problem = 'Something went wrong, so nothing was saved. If one PDF is damaged, try without it.'; ready = null; }
 		busy--;
 		show(true);
-		$('status').textContent = problem || `Saved ${ready.files.length > 1 ? `${ready.files.length} PDFs in ${ready.zip}` : `${ready.files[0].name}, ${count(plan()[0].length, 'page')}`}, ${Files.size(ready.files.reduce((total, { blob }) => total + blob.size, 0))}.`;
+		$('status').textContent = problem || `Saved ${ready.files.length > 1 ? `${ready.files.length} PDFs in ${ready.zip}` : `${ready.files[0].name}${make === made ? `, ${count(plan()[0].length, 'page')}` : ''}`}, ${Files.size(ready.files.reduce((total, { blob }) => total + blob.size, 0))}.`;
 	}
 
 	// ── The page ─────────────────────────────────
@@ -166,6 +174,12 @@
 			button.setAttribute('aria-pressed', all);
 			return button;
 		}));
+
+		const locked = documents.filter(each => each.locked);
+		$('locked').hidden = !locked.length;
+		$('locked-names').textContent = locked.length === 1 ? `${locked[0].name} is locked.` : `${locked.length} of these are locked.`;
+		$('unlock').textContent = locked.length === 1 ? 'Save unlocked copy' : `Save ${locked.length} unlocked copies`;
+		$('unlock').disabled = busy > 0;
 
 		pages.forEach((page, i) => {
 			const button = page.item.firstChild, from = several ? `${page.document.name}, ${page.index + 1}` : page.index === i ? '' : `was ${page.index + 1}`;
@@ -213,7 +227,8 @@
 		arrange();
 		show();
 	});
-	$('save').addEventListener('click', save);
+	$('save').addEventListener('click', () => save(made));
+	$('unlock').addEventListener('click', () => save(unlocked));
 	$('share').addEventListener('click', () => Files.share(ready.files).catch(() => { $('status').textContent = 'Couldn’t share it from here. It’s in your downloads.'; }));
 	document.querySelectorAll('[name="save"]').forEach(choice => choice.addEventListener('change', () => show()));
 	$('every').addEventListener('input', () => show());

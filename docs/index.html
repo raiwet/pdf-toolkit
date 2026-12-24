@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 	PDF Toolkit: raiwet.ca/pdf-toolkit/
-	Merges, splits, reorders, turns and removes the pages of PDFs.
+	Merges, splits, reorders, turns and removes the pages of PDFs, and unlocks them.
 
 	Everything happens on your device. PDFs are never sent or saved, and the
 	Content-Security-Policy below stops the page from making data requests.
@@ -62,6 +62,10 @@
 					</div>
 					<div id="work" hidden>
 						<div class="row" id="documents" role="group" aria-label="Pick all of one PDF's pages" hidden></div>
+						<div class="locked" id="locked" hidden>
+							<p><b id="locked-names"></b> You can save the whole thing without its lock, with bookmarks and forms kept. This leaves out any changes you make to the pages here.</p>
+							<button type="button" id="unlock">Save unlocked copy</button>
+						</div>
 						<div>
 							<span class="label" id="save-label">Save as</span>
 							<div class="choices" role="radiogroup" aria-labelledby="save-label">
@@ -136,10 +140,17 @@
 						<p><b>To split</b>, pick each page that should start a new PDF and choose <b>Split at picked pages</b>, or choose <b>Split every few pages</b>. Several PDFs download together in a .zip.</p>
 					</section>
 					<section class="part">
+						<h3>Locked PDFs</h3>
+						<dl>
+							<dt>Locked against changes</dt><dd>It opens for anyone, but printing, copying or editing is blocked. You don't need the password. Add it, then <b>Save unlocked copy</b>.</dd>
+							<dt>Needs a password to open</dt><dd>Type the password when it asks. The copy you save won't need one. Without the password, it can't be opened here.</dd>
+						</dl>
+						<p>An unlocked copy keeps its bookmarks and forms. Anything else you save here is unlocked too. Only unlock PDFs you have the right to change.</p>
+					</section>
+					<section class="part">
 						<h3>What doesn't carry over</h3>
 						<p>The new PDF has the pages as they look, with their links. Bookmarks don't come along, and forms keep what's filled in but might not be fillable any more.</p>
-						<p>A digital signature or seal only covers the original file, so a changed copy won't show as signed. Keep the original of anything signed or authenticated.</p>
-						<p>A PDF that needs a password asks for it, and what you save has no password. If whoever made a PDF locked it against changes, it can't be used here.</p>
+						<p>A digital signature or seal only covers the original file, so a changed or unlocked copy won't show as signed. Keep the original of anything signed or authenticated.</p>
 						<p>Removed pages are really gone from the new file, not only hidden.</p>
 					</section>
 					<section class="part">

@@ -1,31 +1,28 @@
 // ═════════════════════════════════════════════
 // The PDF work. Two libraries, kept in assets/lib/: PDF.js draws the pages, pdf-lib writes the files.
 //
-//   await Documents.open(file, askPassword)     { name, file, pdf, count, password }. askPassword(wrong) gives a
+//   await Documents.open(file, askPassword)     { name, file, pdf, count, password, locked }. askPassword(wrong) gives a
 //                                               password, or null to give up
 //   await Documents.picture(document, i, width) a page (from 0) as a picture, for its thumbnail
 //   await Documents.write(pages, sources)       a PDF, as a Blob. pages: [{ document, index, turn }]. sources is a
 //                                               Map kept between calls, so each file is read once
+//   await Documents.unlock(document)            the whole PDF as it was, with no password or lock, as a Blob
 // ═════════════════════════════════════════════
 const Documents = (function () {
 	const LIBRARY = new URL('assets/lib/pdfjs/', location.href).href;
 	let library = null;
 	const pdfjs = () => library || (library = import(`${LIBRARY}pdf.min.mjs`).then(found => { found.GlobalWorkerOptions.workerSrc = `${LIBRARY}pdf.worker.min.mjs`; return found; }));
 
-	// Someone else's lock: the PDF opens, but whoever made it doesn't allow changes. That's theirs to decide.
-	class Locked extends Error {}
-
 	async function open(file, askPassword) {
-		const { getDocument, PasswordResponses, PermissionFlag } = await pdfjs();
+		const { getDocument, PasswordResponses } = await pdfjs();
 		const loading = getDocument({ data: await file.arrayBuffer(), wasmUrl: `${LIBRARY}wasm/`, useWorkerFetch: true, enableXfa: false });
 		let password = '';
 		loading.onPassword = async (answer, reason) => {
 			const given = await askPassword(reason === PasswordResponses.INCORRECT_PASSWORD);
 			if (given === null) answer(new Error('No password')); else { password = given; answer(given); }
 		};
-		const pdf = await loading.promise, permissions = await pdf.getPermissions(), allowed = permissions && new Set(permissions);  // null: anything goes
-		if (allowed && ![PermissionFlag.ASSEMBLE, PermissionFlag.MODIFY_CONTENTS].some(flag => allowed.has(flag))) { loading.destroy(); throw new Locked(); }
-		return { name: file.name, file, pdf, count: pdf.numPages, password, close: () => loading.destroy() };
+		const pdf = await loading.promise, locked = await pdf.getPermissions() !== null;  // a password to open it, or a lock against changes
+		return { name: file.name, file, pdf, count: pdf.numPages, password, locked, close: () => loading.destroy() };
 	}
 
 	async function picture({ pdf }, index, width) {
@@ -94,5 +91,20 @@ const Documents = (function () {
 		for (const page of made.getPages()) page.node.delete(FROM);
 	}
 
-	return { open, picture, write, Locked };
+	// ── Unlocking ────────────────────────────────
+	// Saves the file whole instead of page by page, so bookmarks and forms stay. A PDF that's only locked
+	// against changes opens with an empty password; one that needs a password was opened with it already.
+	async function unlock({ file, password, count }) {
+		const whole = await PDFLib.PDFDocument.load(await file.arrayBuffer(), { password, updateMetadata: false });
+		const bytes = await whole.save({ addDefaultPage: false, updateFieldAppearances: false });
+		// Open it again, to be sure
+		const { getDocument } = await pdfjs(), loading = getDocument({ data: bytes.slice(), enableXfa: false });
+		try {
+			const pdf = await loading.promise;
+			if (pdf.numPages !== count || await pdf.getPermissions() !== null) throw new Error('Still locked');
+		} finally { loading.destroy(); }
+		return new Blob([bytes], { type: 'application/pdf' });
+	}
+
+	return { open, picture, write, unlock };
 })();

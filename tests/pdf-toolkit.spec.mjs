@@ -3,6 +3,7 @@
 //   log.pdf         two pages, wide
 //   locked.pdf      log.pdf with the password "core"
 //   no-changes.pdf  log.pdf, open to anyone but locked against changes
+//   legacy.pdf      three pages with bookmarks and a form, locked against changes the old way (40-bit RC4)
 //   scan.pdf        one page that's a JPEG 2000 picture, like some scanners make: white, with a green box
 import fs from 'node:fs/promises';
 import { test, expect, toolTests } from './.site/tests/kit/common.mjs';
@@ -154,7 +155,7 @@ test('on a phone, holding a page picks it up, and swiping doesn’t', async ({ p
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
-test('asks for a password, and respects a lock against changes', async ({ page }) => {
+test('asks for a password', async ({ page }) => {
 	await page.goto('./');
 	await page.setInputFiles('#files', 'files/locked.pdf');
 	await page.fill('#password-text', 'wrong');
@@ -167,11 +168,48 @@ test('asks for a password, and respects a lock against changes', async ({ page }
 	await page.setInputFiles('#files', 'files/locked.pdf');
 	await page.click('#password [data-close]');
 	await expect(page.locator('#status')).toContainText('locked.pdf needs its password');
-	await page.setInputFiles('#files', 'files/no-changes.pdf');
-	await expect(page.locator('#status')).toContainText('locked it against changes');
 	await page.setInputFiles('#files', { name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
 	await expect(page.locator('#status')).toContainText('notes.pdf isn’t a PDF');
 	await expect(page.locator('.page')).toHaveCount(2);
+});
+
+// What a PDF has besides its pages, and whether it's still locked
+const extras = (page, bytes) => page.evaluate(async data => {
+	const { getDocument } = await import('/pdf-toolkit/assets/lib/pdfjs/pdf.min.mjs'), pdf = await getDocument({ data: Uint8Array.from(atob(data), letter => letter.charCodeAt(0)) }).promise;
+	return { locked: await pdf.getPermissions() !== null, bookmarks: (await pdf.getOutline() || []).map(each => each.title), form: (await (await pdf.getPage(1)).getAnnotations()).filter(each => each.fieldName).map(each => each.fieldValue) };
+}, bytes.toString('base64'));
+
+test('unlocks a PDF without its password, bookmarks and forms kept, on a phone too', async ({ page }) => {
+	await page.goto('./');
+	await add(page, 'report.pdf');
+	await expect(page.locator('#locked')).toBeHidden();
+	await page.click('#clear');
+	await add(page, 'legacy.pdf');
+	const original = await fs.readFile('files/legacy.pdf');
+	const kept = { bookmarks: ['Section 1', 'Section 2', 'Section 3'], form: ['S-1234'] };
+	expect(await extras(page, original)).toEqual({ locked: true, ...kept });
+	await expect(page.locator('#locked')).toContainText('legacy.pdf is locked.');
+	const [file] = await Promise.all([page.waitForEvent('download'), page.click('#unlock')]), bytes = await fs.readFile(await file.path());
+	expect(file.suggestedFilename()).toBe('legacy-unlocked.pdf');
+	expect(await extras(page, bytes)).toEqual({ locked: false, ...kept });
+	expect(bytes.toString('latin1'), 'the form itself, not only its boxes').toMatch(/AcroForm/);
+	expect(await says(page, bytes)).toEqual(['Assessment 1', 'Assessment 2', 'Assessment 3']);
+	await expect(page.locator('#status')).toContainText('Saved legacy-unlocked.pdf');
+});
+
+test('unlocks several at once, and locked pages can be arranged', async ({ page }) => {
+	await page.goto('./');
+	await add(page, 'no-changes.pdf', 'legacy.pdf', 'report.pdf');
+	await page.setInputFiles('#files', 'files/locked.pdf');
+	await page.fill('#password-text', 'core');
+	await page.click('#password-form button');
+	await expect(page.locator('#unlock')).toHaveText('Save 3 unlocked copies');
+	const [file] = await Promise.all([page.waitForEvent('download'), page.click('#unlock')]), files = unzip(await fs.readFile(await file.path()));
+	expect(Object.keys(files)).toEqual(['no-changes-unlocked.pdf', 'legacy-unlocked.pdf', 'locked-unlocked.pdf']);
+	for (const [name, bytes] of Object.entries(files)) expect((await extras(page, bytes)).locked, name).toBe(false);
+	const merged = (await save(page)).bytes;
+	expect(await says(page, merged)).toHaveLength(12);
+	expect((await extras(page, merged)).locked).toBe(false);
 });
 
 test('draws a scanned page', async ({ page }) => {
