@@ -4,6 +4,15 @@ Merges, splits, reorders, turns and removes the pages of PDFs, with page thumbna
 
 Live at **[raiwet.ca/pdf-toolkit](https://raiwet.ca/pdf-toolkit/)**, served by GitHub Pages from `docs/`.
 
+## Before relying on it
+
+- **It doesn't black out words.** Removed pages are really gone, but there's no way here to take out part of a page. A black box drawn in another program can still have the words under it.
+- **Changing a PDF breaks its digital signature or seal.** Keep the original of anything signed or authenticated.
+- **Bookmarks don't come along** when pages are rearranged, and forms may not be fillable any more.
+- **What it saves is unlocked,** even if the original wasn't.
+- **It can't open a PDF without its password,** and it's only for ones you have the right to change.
+- **Check the new file before deleting the old one,** most of all with odd or damaged PDFs.
+
 ## Files
 
 | File | What it is |
